@@ -73,7 +73,9 @@ const getProducts = async () => {
 const handleLogOut = async () => {
   try {
     await axiosUse.post("v2/logout");
-
+  } catch (error) {
+    console.log(error.message);
+  } finally {
     // 登入狀態復歸
     isLogIn.value = false;
     signInCheck.value = true;
@@ -84,8 +86,6 @@ const handleLogOut = async () => {
     // 欄位清空
     email.value = "";
     password.value = "";
-  } catch (error) {
-    return;
   }
 };
 
