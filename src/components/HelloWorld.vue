@@ -34,8 +34,9 @@ const handleLogIn = async () => {
 
     if (isLogIn.value) {
       // 登入驗證成功，取得產品資料
+      const API_PATH = import.meta.env.VITE_API_PATH;
       const product = await axiosUse.get(
-        `v2/api/${import.meta.env.VITE_API_PATH}/admin/products/all`,
+        `v2/api/${API_PATH}/admin/products/all`,
       );
 
       productList.value = Object.values(product.data.products);
