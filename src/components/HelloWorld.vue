@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import axios from "axios";
 
 const axiosUse = axios.create({
@@ -31,16 +31,7 @@ const handleLogIn = async () => {
 
     // 驗證登入
     loginCheck();
-
-    if (isLogIn.value) {
-      // 登入驗證成功，取得產品資料
-      const API_PATH = import.meta.env.VITE_API_PATH;
-      const product = await axiosUse.get(
-        `v2/api/${API_PATH}/admin/products/all`,
-      );
-
-      productList.value = Object.values(product.data.products);
-    }
+    await getProducts();
   } catch (error) {
     signInCheck.value = false;
     email.value = "";
@@ -65,18 +56,46 @@ const loginCheck = () => {
   }
 };
 
+// 取得產品
+const getProducts = async () => {
+  try {
+    const API_PATH = import.meta.env.VITE_API_PATH;
+    const product = await axiosUse.get(`v2/api/${API_PATH}/admin/products/all`);
+
+    productList.value = Object.values(product.data.products);
+  } catch (error) {
+    document.cookie = `myToken=; max-age=0; path=/`;
+    isLogIn.value = false;
+  }
+};
+
 // 登出處理
 const handleLogOut = async () => {
-  await axiosUse.post("v2/logout");
+  try {
+    await axiosUse.post("v2/logout");
 
-  // 登入狀態復歸
-  isLogIn.value = false;
-  signInCheck.value = true;
+    // 登入狀態復歸
+    isLogIn.value = false;
+    signInCheck.value = true;
 
-  // 欄位清空
-  email.value = "";
-  password.value = "";
+    // cookie 清除
+    document.cookie = `myToken=; max-age=0; path=/`;
+
+    // 欄位清空
+    email.value = "";
+    password.value = "";
+  } catch (error) {
+    return;
+  }
 };
+
+onMounted(async () => {
+  // 頁面載入後，先檢查登入
+  loginCheck();
+
+  // 如果已經是登入狀態，就取得產品資料
+  if (isLogIn.value) await getProducts();
+});
 
 // 產品列表篩選
 const filterProduct = ref({});
@@ -101,6 +120,7 @@ const productShow = (id) => {
         <form
           class="m-auto border border-dark p-2 d-flex flex-column gap-2"
           id="signin"
+          @submit.prevent="handleLogIn"
         >
           <label for="email" class="form-label">帳號</label>
           <input
@@ -109,6 +129,8 @@ const productShow = (id) => {
             placeholder="請輸入信箱"
             v-model="email"
             class="form-control"
+            autofocus
+            required
           />
           <label for="password" class="form-label">密碼</label>
           <input
@@ -117,10 +139,9 @@ const productShow = (id) => {
             placeholder="請輸入密碼"
             v-model="password"
             class="form-control"
+            required
           />
-          <button type="button" class="btn btn-primary" @click="handleLogIn">
-            登入
-          </button>
+          <button type="submit" class="btn btn-primary">登入</button>
         </form>
       </div>
       <div v-else>
